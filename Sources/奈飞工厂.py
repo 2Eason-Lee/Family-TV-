@@ -1,0 +1,213 @@
+# coding=utf-8
+# 硕TV py 源 · 奈飞工厂 netflixgc.com
+# 站点是 macCMS + dsn2 主题：
+#   列表        POST /index.php/ds_api/vod   （GET 会被主题作者挡掉，必须 POST）
+#   详情        GET  /voddetail/{id}.html
+#   播放        GET  /vodplay/{id}-{sid}-{n}.html  -> var player_aaaa
+#   播放地址    player_aaaa.url，encrypt=2 时 = base64(urllib 编码过的 url)
+#   搜索        GET  /vodsearch/{kw}-------------.html
+import re
+import json
+import ssl
+import base64
+from urllib import request, parse
+
+BASE = "https://www.netflixgc.com"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+
+CLASS = [
+    {"type_id": "1", "type_name": "电影"},
+    {"type_id": "2", "type_name": "连续剧"},
+    {"type_id": "3", "type_name": "动漫"},
+    {"type_id": "23", "type_name": "综艺"},
+    {"type_id": "24", "type_name": "纪录片"},
+]
+
+CTX = ssl.create_default_context()
+CTX.check_hostname = False
+CTX.verify_mode = ssl.CERT_NONE
+
+
+def _req(url, data=None, ref=None, timeout=18, limit=900000):
+    h = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "zh-CN,zh;q=0.9",
+         "X-Requested-With": "XMLHttpRequest"}
+    if ref:
+        h["Referer"] = ref
+    body = None
+    if data is not None:
+        body = parse.urlencode(data).encode()
+        h["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8"
+    try:
+        r = request.urlopen(request.Request(url, data=body, headers=h), timeout=timeout, context=CTX)
+        return r.read(limit).decode("utf-8", "ignore")
+    except Exception:
+        return ""
+
+
+def _clean(s):
+    if isinstance(s, (list, tuple)):
+        s = s[0] if s else ""
+    if not isinstance(s, str):
+        s = "" if s is None else str(s)
+    return re.sub(r"<[^>]+>", "", s).strip()
+
+
+def _decode_player(pg):
+    """从播放页取 player_aaaa 并解出真实地址"""
+    i = pg.find("player_aaaa")
+    if i < 0:
+        return ""
+    s = pg[i + len("player_aaaa"):]
+    s = s[s.find("{"):]
+    depth = 0
+    end = None
+    for k, ch in enumerate(s):
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                end = k + 1
+                break
+    if not end:
+        return ""
+    try:
+        j = json.loads(s[:end])
+    except Exception:
+        return ""
+    u = j.get("url") or ""
+    enc = j.get("encrypt")
+    if not u:
+        return ""
+    if enc in (1, 2):
+        # encrypt=2: base64(百分号编码的url)；encrypt=1 时通常是直接百分号编码
+        if enc == 2:
+            try:
+                u = base64.b64decode(u + "=" * (-len(u) % 4)).decode("utf-8", "ignore")
+            except Exception:
+                pass
+        for _ in range(3):
+            nu = parse.unquote(u)
+            if nu == u:
+                break
+            u = nu
+    return u
+
+
+class Spider(object):
+    def init(self, extend=""):
+        pass
+
+    def homeContent(self, filter):
+        return {"class": CLASS, "filters": {}}
+
+    def homeVideoContent(self):
+        # 注意：这里必须直接返回列表，不能把 list 再丢给 _list（否则 re.findall 收到 list 会抛
+        # TypeError: expected string or bytes-like object, got 'list'）
+        return {"list": self.categoryContent("1", 1, False, {}).get("list", [])}
+
+    def categoryContent(self, tid, pg, filter, extend):
+        pg = int(pg or 1)
+        data = {
+            "type": str(tid), "class": "", "area": "", "year": "", "lang": "",
+            "version": "", "state": "", "letter": "", "time": "", "level": "0",
+            "weekday": "", "by": "time", "page": str(pg), "limit": "40",
+        }
+        txt = _req(BASE + "/index.php/ds_api/vod", data=data,
+                   ref="%s/vodshow/%s-----------.html" % (BASE, tid))
+        items = []
+        try:
+            j = json.loads(txt)
+            for v in (j.get("list") or []):
+                items.append({
+                    "vod_id": str(v.get("vod_id")),
+                    "vod_name": _clean(v.get("vod_name")),
+                    "vod_pic": v.get("vod_pic") or "",
+                    "vod_remarks": _clean(v.get("vod_remarks")),
+                })
+            pc = int(j.get("pagecount") or 1)
+        except Exception:
+            pc = pg
+        return {"list": items, "page": pg, "pagecount": pc,
+                "limit": 40, "total": 99999}
+
+    def _list(self, html):
+        out, seen = [], set()
+        for m in re.finditer(r'<a[^>]+href="/voddetail/(\d+)\.html"[^>]*>(.*?)</a>', html or "", re.S):
+            vid, inner = m.group(1), m.group(2)
+            if vid in seen:
+                continue
+            nm = (re.search(r'<h[23][^>]*>(.*?)</h[23]>', inner, re.S)
+                  or re.search(r'title="([^"]+)"', inner)
+                  or re.search(r'alt="([^"]+)"', inner))
+            if not nm:
+                continue
+            seen.add(vid)
+            # 封面常在链接的兄弟节点里，取链接前后一段窗口找
+            win = (html or "")[max(0, m.start() - 700):m.end() + 400]
+            pic = re.search(r'(?:data-src|data-original|src)="((?:https?:)?//[^"]+)"', win)
+            rem = re.search(r'<span class="slide-info-remarks[^"]*"[^>]*>(.*?)</span>', win, re.S)
+            out.append({"vod_id": vid, "vod_name": _clean(nm.group(1)),
+                        "vod_pic": pic.group(1) if pic else "",
+                        "vod_remarks": _clean(rem.group(1)) if rem else ""})
+        return out
+
+    def detailContent(self, array):
+        vid = str(array[0] if isinstance(array, list) else array)
+        url = "%s/voddetail/%s.html" % (BASE, vid)
+        html = _req(url, ref=BASE + "/")
+        if not html:
+            return {"list": []}
+
+        name = ""
+        m = re.search(r"<title>([^<-]+)", html)
+        if m:
+            name = m.group(1).strip().split("_")[0]
+        pic = ""
+        m = re.search(r'<img[^>]+src="(https?://img[^"]+)"', html)
+        if m:
+            pic = m.group(1)
+        desc = ""
+        m = re.search(r'data-blurb="([^"]+)"', html) or re.search(r'"vod_blurb"\s*:\s*"([^"]+)"', html)
+        if m:
+            desc = m.group(1)
+
+        # 按 sid 归集剧集
+        eps = {}
+        for sid, n in re.findall(r'/vodplay/%s-(\d+)-(\d+)\.html' % re.escape(vid), html):
+            eps.setdefault(sid, set()).add(int(n))
+        if not eps:
+            return {"list": []}
+        sids = sorted(eps.keys(), key=lambda x: int(x))
+        froms, urls = [], []
+        for sid in sids:
+            nums = sorted(eps[sid])
+            froms.append("线路%s" % sid)
+            urls.append("#".join(
+                "第%d集$%s|%s|%d" % (n, vid, sid, n) for n in nums))
+        return {"list": [{
+            "vod_id": vid, "vod_name": name, "vod_pic": pic,
+            "vod_year": "", "vod_area": "", "vod_remarks": "", "vod_content": desc,
+            "vod_play_from": "$$$".join(froms),
+            "vod_play_url": "$$$".join(urls),
+        }]}
+
+    def searchContent(self, key, quick, pg="1"):
+        url = "%s/vodsearch/%s-------------.html" % (BASE, parse.quote(key))
+        return {"list": self._list(_req(url, ref=BASE + "/")), "page": int(pg or 1)}
+
+    def playerContent(self, flag, id, vipFlags):
+        if isinstance(id, (list, tuple)):
+            id = id[0] if id else ""
+        parts = str(id).split("|")
+        hdr = {"User-Agent": UA, "Referer": BASE + "/"}
+        if len(parts) != 3:
+            return {"parse": 0, "url": "", "header": hdr}
+        vid, sid, n = parts
+        url = "%s/vodplay/%s-%s-%s.html" % (BASE, vid, sid, n)
+        pg = _req(url, ref="%s/voddetail/%s.html" % (BASE, vid))
+        real = _decode_player(pg)
+        return {"parse": 0, "url": real, "header": hdr}
+
+    playContent = playerContent
