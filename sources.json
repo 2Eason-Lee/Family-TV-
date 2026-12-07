@@ -1,0 +1,76 @@
+{
+  "sites": [
+    {
+      "key": "黑暗影视",
+      "name": "黑暗影视",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E9%BB%91%E6%9A%97%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "奈飞工厂",
+      "name": "奈飞工厂",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E5%A5%88%E9%A3%9E%E5%B7%A5%E5%8E%82.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "多瑙影院",
+      "name": "多瑙影院",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E5%A4%9A%E7%91%99%E5%BD%B1%E9%99%A2.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "极速追剧",
+      "name": "极速追剧",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E6%9E%81%E9%80%9F%E8%BF%BD%E5%89%A7.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "柠檬影视",
+      "name": "柠檬影视",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E6%9F%A0%E6%AA%AC%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "袋鼠影视",
+      "name": "袋鼠影视",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E8%A2%8B%E9%BC%A0%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "桃子影视",
+      "name": "桃子影视",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E6%A1%83%E5%AD%90%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "独播库",
+      "name": "独播库",
+      "type": 3,
+      "api": "https://raw.githubusercontent.com/2Eason-Lee/Family-TV-/main/sources/%E7%8B%AC%E6%92%AD%E5%BA%93.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    }
+  ]
+}
