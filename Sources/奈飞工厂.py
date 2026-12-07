@@ -187,6 +187,24 @@ class Spider(object):
         if not eps:
             return {"list": []}
         sids = sorted(eps.keys(), key=lambda x: int(x))
+        # 该站有「解析型」线路（蓝光-1/NBY 等），播放页只给 NBY-xxxx 的加密 token，
+        # 真正地址要靠站方 mplayer.nfgc.net 解析，壳子拿不到直链。
+        # 这里逐条探第一集：解不出 http 地址的线路直接不暴露，避免用户点进去播不了。
+        if len(sids) > 1:
+            good, probe_fail = [], False
+            for sid in sids:
+                n0 = sorted(eps[sid])[0]
+                pg = _req("%s/vodplay/%s-%s-%s.html" % (BASE, vid, sid, n0),
+                          ref="%s/voddetail/%s.html" % (BASE, vid))
+                if not pg:
+                    probe_fail = True
+                    continue
+                if str(_decode_player(pg)).startswith("http"):
+                    good.append(sid)
+            if probe_fail:
+                good = sids          # 站点整体抖动时不做过滤
+            if good:
+                sids = good
         if not sids:
             alt = self._fallback(name, vid)
             if alt:
