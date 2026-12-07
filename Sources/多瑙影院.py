@@ -116,11 +116,13 @@ class Spider(object):
             desc = _clean(m.group(1))[:800]
 
         # 集标识可能是 ep26 / 20261101 / m（m 多为预告片）
-        eps = []
+        eps, teasers = [], []
         for m0 in re.finditer(r'href="/play/%s-([a-z0-9]+)(?:#[^"]*)?"' % re.escape(vid), html):
             ep = m0.group(1)
             tail = html[m0.start():m0.start() + 260]
             if "预告" in tail or "花絮" in tail:
+                if ep not in teasers:
+                    teasers.append(ep)
                 continue
             if ep not in eps:
                 eps.append(ep)
@@ -129,18 +131,39 @@ class Spider(object):
             m2 = re.match(r"ep(\d+)$", x)
             return (0, int(m2.group(1))) if m2 else (1, x)
         eps = sorted(set(eps), key=keyf)
+        teaser_only = False
+        if not eps and teasers:
+            # 新片常只有预告片，直接返回预告，避免壳子里点进去一片空白
+            eps = [teasers[0]]
+            teaser_only = True
         if not eps:
             return {"list": []}
 
         def label(x):
+            if teaser_only:
+                return "预告片"
             m2 = re.match(r"ep(\d+)$", x)
             return "第%s集" % m2.group(1) if m2 else x
 
-        urls = "#".join("%s$%s|%s" % (label(e), vid, e) for e in eps)
+        # 该站一集里常有十几条 play_data（不同 CDN 镜像），全部展开成独立线路
+        first = eps[0]
+        txt = _get("%s/vod_plays/%s/%s" % (BASE, parse.quote(vid), parse.quote(first)),
+                   ref="%s/play/%s-%s" % (BASE, vid, first))
+        nline = 1
+        try:
+            nline = max(1, len(json.loads(txt).get("video_plays") or []))
+        except Exception:
+            nline = 1
+        nline = min(nline, 12)  # 多的截到 12 条，避免壳子里线路爆炸
+        froms, groups = [], []
+        for k in range(nline):
+            froms.append("多瑙线路%d" % (k + 1))
+            groups.append("#".join("%s$%s|%s|%d" % (label(e), vid, e, k) for e in eps))
         return {"list": [{
             "vod_id": raw, "vod_name": name, "vod_pic": pic,
             "vod_year": "", "vod_area": "", "vod_remarks": "", "vod_content": desc,
-            "vod_play_from": "多瑙", "vod_play_url": urls,
+            "vod_play_from": "$$$".join(froms),
+            "vod_play_url": "$$$".join(groups),
         }]}
 
     def searchContent(self, key, quick, pg="1"):
@@ -150,16 +173,17 @@ class Spider(object):
     def playerContent(self, flag, id, vipFlags):
         hdr = {"User-Agent": UA, "Referer": BASE + "/"}
         parts = str(id).split("|")
-        if len(parts) != 2:
+        if len(parts) < 2:
             return {"parse": 0, "url": "", "header": hdr}
-        vid, ep = parts
+        vid, ep = parts[0], parts[1]
+        idx = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
         url = "%s/vod_plays/%s/%s" % (BASE, parse.quote(vid), parse.quote(ep))
         txt = _get(url, ref="%s/play/%s-%s" % (BASE, vid, ep))
         try:
-            j = json.loads(txt)
-            for v in (j.get("video_plays") or []):
-                if v.get("play_data"):
-                    return {"parse": 0, "url": v["play_data"], "header": hdr}
+            lst = [v.get("play_data") for v in (json.loads(txt).get("video_plays") or [])
+                   if v.get("play_data")]
+            if lst:
+                return {"parse": 0, "url": lst[idx] if idx < len(lst) else lst[0], "header": hdr}
         except Exception:
             pass
         return {"parse": 0, "url": "", "header": hdr}

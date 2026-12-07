@@ -153,6 +153,11 @@ class Spider(object):
         for sid, n in re.findall(r'/dyplay/%s-(\d+)-(\d+)/' % re.escape(vid), html):
             sids.setdefault(int(sid), set()).add(int(n))
         if not sids:
+            # 这条记录站上没挂播放源（下架 / 只有预告）。
+            # 退一步：按片名在站内搜一遍，取第一个有播放源的同类片
+            alt = self._fallback(name, vid)
+            if alt:
+                return {"list": [alt]}
             return {"list": []}
         froms, urls = [], []
         for sid in sorted(sids.keys()):
@@ -165,6 +170,39 @@ class Spider(object):
             "vod_play_from": "$$$".join(froms),
             "vod_play_url": "$$$".join(urls),
         }]}
+
+
+    def _fallback(self, name, bad_vid):
+        """详情页没有播放源时，按片名搜同站，返回第一个有线路的结果"""
+        kw = re.sub(r"(第.+?季|\d{4}|HD|高清|国语|粤语|完结|全集)", "", name or "").strip()
+        if not kw:
+            return None
+        html = _get("%s/tag/?wd=%s" % (BASE, parse.quote(kw)), ref=BASE + "/")
+        cands = [x for x in self._list(html) if x["vod_id"].split("|")[-1] != bad_vid][:4]
+        for c in cands:
+            kind, vid2 = c["vod_id"].split("|", 1)
+            t = _get("%s/%s/%s/" % (BASE, kind, vid2), ref=BASE + "/")
+            sid2 = {}
+            for sid, n in re.findall(r'/dyplay/%s-(\d+)-(\d+)/' % re.escape(vid2), t):
+                sid2.setdefault(int(sid), set()).add(int(n))
+            if not sid2:
+                continue
+            nm = ""
+            m = re.search(r'<h1[^>]*>(.*?)</h1>', t, re.S)
+            if m:
+                nm = _clean(m.group(1)).split(" - ")[0]
+            froms, urls = [], []
+            for sid in sorted(sid2.keys()):
+                nums = sorted(sid2[sid])
+                froms.append("线路%d" % sid)
+                urls.append("#".join("第%d集$%s|%d|%d" % (n, vid2, sid, n) for n in nums))
+            pic = c.get("vod_pic", "")
+            return {"vod_id": c["vod_id"], "vod_name": nm or c["vod_name"], "vod_pic": pic,
+                    "vod_year": "", "vod_area": "", "vod_remarks": c.get("vod_remarks", ""),
+                    "vod_content": "（原记录无播放源，已匹配到同名可用条目）",
+                    "vod_play_from": "$$$".join(froms),
+                    "vod_play_url": "$$$".join(urls)}
+        return None
 
     def searchContent(self, key, quick, pg="1"):
         html = _get("%s/tag/?wd=%s" % (BASE, parse.quote(key)), ref=BASE + "/")

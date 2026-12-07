@@ -72,10 +72,15 @@ def _decode_player(pg):
                 break
     if not end:
         return ""
+    raw = s[:end]
     try:
-        j = json.loads(s[:end])
+        j = json.loads(raw)
     except Exception:
-        return ""
+        # 该站把 player_aaaa 塞进另一层 JSON 字符串里，引号是转义过的
+        try:
+            j = json.loads(raw.replace('\\"', '"').replace('\\/', '/'))
+        except Exception:
+            return ""
     u = j.get("url") or ""
     enc = j.get("encrypt")
     if not u:
@@ -180,6 +185,11 @@ class Spider(object):
         if not eps:
             return {"list": []}
         sids = sorted(eps.keys(), key=lambda x: int(x))
+        if not sids:
+            alt = self._fallback(name, vid)
+            if alt:
+                return {"list": [alt]}
+            return {"list": []}
         froms, urls = [], []
         for sid in sids:
             nums = sorted(eps[sid])
@@ -192,6 +202,35 @@ class Spider(object):
             "vod_play_from": "$$$".join(froms),
             "vod_play_url": "$$$".join(urls),
         }]}
+
+
+    def _fallback(self, name, bad_vid):
+        """本片在站上没有播放源时，按片名搜同类条目，取第一个能播的"""
+        kw = re.sub(r"(第.+?季|\d{4}|高清|国语|粤语|全集)", "", name or "").strip()
+        if not kw:
+            return None
+        html = _req("%s/vodsearch/%s-------------.html" % (BASE, parse.quote(kw)),
+                    ref=BASE + "/")
+        cands = [x for x in self._list(html) if x["vod_id"] != bad_vid][:4]
+        for c in cands:
+            vid2 = c["vod_id"]
+            t = _req("%s/voddetail/%s.html" % (BASE, vid2), ref=BASE + "/")
+            e2 = {}
+            for sid, n in re.findall(r'/vodplay/%s-(\d+)-(\d+)\.html' % re.escape(vid2), t):
+                e2.setdefault(sid, set()).add(int(n))
+            if not e2:
+                continue
+            froms, urls = [], []
+            for sid in sorted(e2.keys(), key=lambda x: int(x)):
+                nums = sorted(e2[sid])
+                froms.append("线路%s" % sid)
+                urls.append("#".join("第%d集$%s|%s|%d" % (n, vid2, sid, n) for n in nums))
+            return {"vod_id": vid2, "vod_name": c["vod_name"], "vod_pic": c.get("vod_pic", ""),
+                    "vod_year": "", "vod_area": "", "vod_remarks": c.get("vod_remarks", ""),
+                    "vod_content": "（原条目无播放源，已匹配到同名可用条目）",
+                    "vod_play_from": "$$$".join(froms),
+                    "vod_play_url": "$$$".join(urls)}
+        return None
 
     def searchContent(self, key, quick, pg="1"):
         url = "%s/vodsearch/%s-------------.html" % (BASE, parse.quote(key))
