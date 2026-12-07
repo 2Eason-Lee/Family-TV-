@@ -164,6 +164,8 @@ class Spider(object):
         html = _req(url, ref=BASE + "/")
         if not html:
             return {"list": []}
+        # 该站把播放链接写成 \/vodplay\/... 这种转义形式，先还原再解析
+        html = html.replace("\\/", "/")
 
         name = ""
         m = re.search(r"<title>([^<-]+)", html)
