@@ -28,20 +28,26 @@ def _get(url, ref=None, timeout=16):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    try:
-        with request.urlopen(request.Request(url, headers=h), timeout=timeout, context=ctx) as r:
-            raw = r.read()
-            charset = "utf-8"
-            ct = r.headers.get("Content-Type", "")
-            m = re.search(r"charset=([a-zA-Z0-9-]+)", ct)
-            if m:
-                charset = m.group(1)
-            try:
-                return raw.decode(charset, "ignore")
-            except Exception:
-                return raw.decode("utf-8", "ignore")
-    except Exception:
-        return ""
+    # 站点是手机域名，网络抖动时容易超时，重试两次 + 备域名兜底
+    for attempt in range(3):
+        u = url
+        if attempt == 2:
+            u = url.replace("https://m.ydfdj.com", "https://www.ydfdj.com")
+        try:
+            with request.urlopen(request.Request(u, headers=h), timeout=timeout, context=ctx) as r:
+                raw = r.read()
+                charset = "utf-8"
+                ct = r.headers.get("Content-Type", "")
+                m = re.search(r"charset=([a-zA-Z0-9-]+)", ct)
+                if m:
+                    charset = m.group(1)
+                try:
+                    return raw.decode(charset, "ignore")
+                except Exception:
+                    return raw.decode("utf-8", "ignore")
+        except Exception:
+            continue
+    return ""
 
 
 def _clean(s):

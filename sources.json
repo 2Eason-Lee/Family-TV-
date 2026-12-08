@@ -55,19 +55,37 @@
       "filterable": 0
     },
     {
-      "key": "桃子影视",
-      "name": "桃子影视",
+      "key": "独播库",
+      "name": "独播库",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E6%A1%83%E5%AD%90%E5%BD%B1%E8%A7%86.py",
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E7%8B%AC%E6%92%AD%E5%BA%93.py",
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 0
     },
     {
-      "key": "独播库",
-      "name": "独播库",
+      "key": "人人视频",
+      "name": "人人视频",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E7%8B%AC%E6%92%AD%E5%BA%93.py",
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E4%BA%BA%E4%BA%BA%E8%A7%86%E9%A2%91.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "剧迷影视",
+      "name": "剧迷影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E5%89%A7%E8%BF%B7%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "剧迷备用",
+      "name": "剧迷备用",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E5%89%A7%E8%BF%B7%E5%A4%87%E7%94%A8.py",
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 0

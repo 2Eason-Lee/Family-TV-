@@ -7,6 +7,8 @@ import ssl
 from urllib import request, parse
 
 BASE = "https://dnvod.org"
+# 站点常年换域名，这里列出见过的入口；当前域名挂了会自动往后试
+DOMAINS = ["https://dnvod.org", "https://www.duonaovod.org", "https://www.duonaovod.com"]
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 
@@ -20,7 +22,7 @@ CTX.check_hostname = False
 CTX.verify_mode = ssl.CERT_NONE
 
 
-def _get(url, ref=None, timeout=18, limit=900000):
+def _raw(url, ref, timeout, limit):
     h = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "zh-CN,zh;q=0.9",
          "X-Requested-With": "XMLHttpRequest"}
     if ref:
@@ -30,6 +32,29 @@ def _get(url, ref=None, timeout=18, limit=900000):
         return r.read(limit).decode("utf-8", "ignore")
     except Exception:
         return ""
+
+
+def _switch():
+    """当前域名打不开时，依次试备域名，成功就把全局 BASE 换过去"""
+    global BASE
+    for d in DOMAINS:
+        if d == BASE:
+            continue
+        t = _raw(d + "/", d + "/", 14, 300000)
+        if t and len(t) > 5000:
+            BASE = d
+            return True
+    return False
+
+
+def _get(url, ref=None, timeout=18, limit=900000):
+    t = _raw(url, ref, timeout, limit)
+    if t:
+        return t
+    old = BASE
+    if _switch():
+        return _raw(url.replace(old, BASE, 1), ref, timeout, limit) or ""
+    return ""
 
 
 def _clean(s):
