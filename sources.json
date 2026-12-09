@@ -19,15 +19,6 @@
       "filterable": 0
     },
     {
-      "key": "黑暗影视",
-      "name": "黑暗影视",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E9%BB%91%E6%9A%97%E5%BD%B1%E8%A7%86.py",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0
-    },
-    {
       "key": "奈飞工厂",
       "name": "奈飞工厂",
       "type": 3,
