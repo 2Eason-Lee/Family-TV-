@@ -1,6 +1,15 @@
 {
   "sites": [
     {
+      "key": "河豚影视",
+      "name": "河豚影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E6%B2%B3%E8%B1%9A%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
       "key": "黑暗影视",
       "name": "黑暗影视",
       "type": 3,
@@ -86,6 +95,33 @@
       "name": "剧迷备用",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E5%89%A7%E8%BF%B7%E5%A4%87%E7%94%A8.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "采集影视",
+      "name": "采集影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E9%87%87%E9%9B%86%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "无极影视",
+      "name": "无极影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E6%97%A0%E6%9E%81%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
+    },
+    {
+      "key": "聚合影视",
+      "name": "聚合影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E8%81%9A%E5%90%88%E5%BD%B1%E8%A7%86.py",
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 0
