@@ -89,6 +89,15 @@
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 0
+    },
+    {
+      "key": "阿里影院",
+      "name": "阿里影院",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E9%98%BF%E9%87%8C%E5%BD%B1%E9%99%A2.py",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0
     }
   ]
 }
