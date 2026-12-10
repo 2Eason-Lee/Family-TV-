@@ -3,8 +3,10 @@
 # 结构：标准 macCMS，/index.php/vod/... 路径，播放页 player_aaaa 直出 m3u8
 import re
 import json
+import time
 import base64
 import ssl
+import http.cookiejar
 from urllib import request, parse
 
 BASE = "https://rrtenn.com"
@@ -38,18 +40,37 @@ CTX = ssl.create_default_context()
 CTX.check_hostname = False
 CTX.verify_mode = ssl.CERT_NONE
 
+# 带 cookie 的持久会话，用于通过站方 WebShield 校验
+_COOKIES = http.cookiejar.CookieJar()
+_OPEN = request.build_opener(request.HTTPCookieProcessor(_COOKIES),
+                             request.HTTPSHandler(context=CTX))
+
 
 def _get(url, ref=None, timeout=16, limit=900000):
     h = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "zh-CN,zh;q=0.9"}
     if ref:
         h["Referer"] = ref
+    txt = ""
     for _ in range(2):
         try:
-            r = request.urlopen(request.Request(url, headers=h), timeout=timeout, context=CTX)
-            return r.read(limit).decode("utf-8", "ignore")
+            r = _OPEN.open(request.Request(url, headers=h), timeout=timeout)
+            txt = r.read(limit).decode("utf-8", "ignore")
+            break
         except Exception:
             continue
-    return ""
+    # 站方 WebShield 人机校验页：带着同一 cookie 会话再请求一次即可放行
+    for _ in range(3):
+        if "WebShieldDRSessionVerify" not in txt:
+            break
+        m = re.search(r'self\.location="([^"]+)"', txt)
+        nxt = parse.urljoin(url, m.group(1)) if m else url
+        time.sleep(1.2)
+        try:
+            r = _OPEN.open(request.Request(nxt, headers=h), timeout=timeout)
+            txt = r.read(limit).decode("utf-8", "ignore")
+        except Exception:
+            break
+    return txt
 
 
 def _clean(s):
@@ -201,3 +222,79 @@ class Spider(object):
         return {"parse": 0, "url": _player_url(pg), "header": hdr}
 
     playContent = playerContent
+
+# ===== 18+ 内容全局过滤（打包脚本注入，请勿删除） =====
+import functools as _ft
+
+BAD_WORDS = (
+    "伦理", "三级", "写真", "两性", "情色", "成人", "里番", "18禁", "深夜福利",
+    "迷奸", "强奸", "迷药", "露点", "艳照", "裸体", "裸照", "做爱", "性爱", "性交",
+    "交尾", "偷拍", "自拍", "自慰", "乱伦", "淫", "色情", "黄色", "成人片", "无码",
+    "有码", "h动画", "肉番", "黄片", "a片", "av女", "av片", "女优", "痴汉", "痴女",
+    "调教", "援交", "巨乳", "爆乳", "美乳", "巨根", "人妻", "寝取", "肉棒", "口交",
+    "肛交", "春药", "淫乱", "淫荡", "放荡", "欲求不满", "爱欲", "官能", "乳首", "侵犯",
+    "发情", "肉欲", "私处", "秘处", "蜜穴", "蜜壶", "白浊", "潮吹", "中出", "颜射",
+    "催乳", "授乳", "情夫", "情妇", "通奸", "卖淫", "嫖", "色欲", "轮奸", "媚药",
+)
+BAD_CLS = BAD_WORDS + ("情欲", "禁忌", "成人小说", "写真集", "福利", "私房", "艳", "裸", "偷拍", "自拍", "约会")
+
+
+def _is_bad(n):
+    s = (n or "").lower()
+    for w in BAD_WORDS:
+        if w.lower() in s:
+            return True
+    return False
+
+
+def _is_bad_cls(n):
+    s = (n or "").lower()
+    for w in BAD_CLS:
+        if w.lower() in s:
+            return True
+    return False
+
+
+BAD_TIDS = globals().get("BAD_TIDS", ())
+_BAD_TID_SET = set(str(t) for t in BAD_TIDS) if isinstance(BAD_TIDS, (tuple, list, set, frozenset)) else set()
+
+
+def _is_bad_tid(t):
+    return bool(_BAD_TID_SET) and str(t or "") in _BAD_TID_SET
+
+
+def _scrub_list(obj):
+    if isinstance(obj, dict) and isinstance(obj.get("list"), list):
+        obj["list"] = [x for x in obj["list"]
+                       if isinstance(x, dict) and not _is_bad(x.get("vod_name"))
+                       and not _is_bad_tid(x.get("type_id"))]
+    return obj
+
+
+def _scrub_cls(obj):
+    if isinstance(obj, dict) and isinstance(obj.get("class"), list):
+        obj["class"] = [c for c in obj["class"]
+                        if isinstance(c, dict) and not _is_bad_cls(c.get("type_name"))]
+    return obj
+
+
+def _guard(fn, do_cls=False):
+    @_ft.wraps(fn)
+    def g(self, *a, **k):
+        r = fn(self, *a, **k)
+        try:
+            _scrub_list(r)
+            if do_cls:
+                _scrub_cls(r)
+        except Exception:
+            pass
+        return r
+    return g
+
+
+for _m, _dc in (("homeContent", True), ("homeVideoContent", False),
+                ("categoryContent", False), ("searchContent", False),
+                ("detailContent", False)):
+    _f = getattr(Spider, _m, None)
+    if callable(_f):
+        setattr(Spider, _m, _guard(_f, _dc))
