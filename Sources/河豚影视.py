@@ -739,7 +739,17 @@ class Spider(BaseSpider):
                 k, v = self._text(self._first(ef, 1)), self._text(self._first(ef, 2))
                 if k:
                     headers[k] = v
-            return {"parse": 0, "url": self._text(self._first(f, 1)), "header": headers}
+            url = self._text(self._first(f, 1))
+            # 后端对解不出直链的线路会回落成官方网页地址（v.qq.com / iqiyi / v.youku.com），
+            # 网页直接当视频播必然失败；只对这类网页地址改走壳子嗅探/解析（parse=1），
+            # 其余（含无扩展名的 CDN 直链）仍按直链播
+            _bare = url.split("?")[0].lower()
+            _host = urlparse.urlsplit(url).netloc.lower() if url else ""
+            _is_page = _bare.endswith((".html", ".htm", ".shtml")) or _host.endswith(
+                ("v.qq.com", "iqiyi.com", "youku.com", "mgtv.com", "m.qq.com", "bilibili.com"))
+            if url and _is_page and not self.isVideoFormat(url):
+                return {"parse": 1, "url": url, "header": headers}
+            return {"parse": 0, "url": url, "header": headers}
         except Exception:
             return {"parse": 1, "url": id, "header": {}}
 
