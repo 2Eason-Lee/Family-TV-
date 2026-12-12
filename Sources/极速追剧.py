@@ -129,8 +129,24 @@ class Spider(object):
         }]}
 
     def searchContent(self, key, quick, pg="1"):
-        html = _get("%s/search?wd=%s" % (BASE, parse.quote(key)), ref=BASE)
-        return {"list": self._list(html), "page": int(pg or 1)}
+        # 2026-12 站方搜索参数由 wd 改为 keyword（站点结构化数据里 urlTemplate 用的就是 keyword），
+        # 结果页是独立版式（search-item-title），不能复用列表页解析
+        html = _get("%s/search?keyword=%s" % (BASE, parse.quote(key)), ref=BASE)
+        return {"list": self._slist(html), "page": int(pg or 1)}
+
+    def _slist(self, html):
+        out, seen = [], set()
+        pat = re.compile(r'href="/detail/(\d+)\.html" class="search-item-title[^"]*"[^>]*>(.*?)</a>', re.S)
+        for m in pat.finditer(html or ""):
+            vid, nm = m.group(1), _clean(m.group(2))
+            if vid in seen or not nm:
+                continue
+            seen.add(vid)
+            blk = (html or "")[max(0, m.start() - 900):m.start() + 100]
+            pic = re.search(r'<img[^>]+src="([^"]+)"', blk)
+            out.append({"vod_id": vid, "vod_name": nm,
+                        "vod_pic": pic.group(1) if pic else "", "vod_remarks": ""})
+        return out
 
     def playerContent(self, flag, id, vipFlags):
         # id 形如 "565|qq|1"

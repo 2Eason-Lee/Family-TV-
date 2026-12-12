@@ -113,7 +113,7 @@ class Spider(object):
         cands = []
         if kind:
             cands.append(kind)
-        for k in ("show", "tv", "movie"):
+        for k in ("show", "tv", "movie", "doc", "anime"):
             if k not in cands:
                 cands.append(k)
         html = ""
@@ -192,8 +192,23 @@ class Spider(object):
         }]}
 
     def searchContent(self, key, quick, pg="1"):
-        html = _get("%s/search?wd=%s" % (BASE, parse.quote(key)), ref=BASE + "/")
-        return {"list": self._list(html), "page": int(pg or 1)}
+        # 2026-12 站方搜索表单参数由 wd 改为 q，且结果页卡片布局与列表页不同
+        html = _get("%s/search?q=%s" % (BASE, parse.quote(key)), ref=BASE + "/")
+        return {"list": self._slist(html), "page": int(pg or 1)}
+
+    def _slist(self, html):
+        out, seen = [], set()
+        pat = re.compile(
+            r'<a href="/(movie|tv|show|doc|anime)/detail/(\d+)"[^>]*>\s*'
+            r'<div class="text-left text-truncate text-dark"[^>]*>(.*?)</div>\s*'
+            r'<div class="text-left text-truncate text-secondary small"[^>]*>(.*?)</div>', re.S)
+        for kind, vid, nm, meta in pat.findall(html or ""):
+            if vid in seen:
+                continue
+            seen.add(vid)
+            out.append({"vod_id": "%s|%s" % (kind, vid), "vod_name": _clean(nm),
+                        "vod_pic": "", "vod_remarks": _clean(meta)})
+        return out
 
     def playerContent(self, flag, id, vipFlags):
         hdr = {"User-Agent": UA, "Referer": BASE + "/"}
