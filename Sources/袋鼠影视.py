@@ -76,7 +76,10 @@ class Spider(object):
         pg = int(pg or 1)
         url = ("%s/frim/index%s.html" % (BASE, tid) if pg == 1
                else "%s/frim/index%s-%d.html" % (BASE, tid, pg))
+        # 站点偶发抽风/首连超时，单次抓空会误判成整页无片，重试一次再下结论
         items = self._parse_list(_get(url, ref=BASE))
+        if not items:
+            items = self._parse_list(_get(url, ref=BASE))
         return {"list": items, "page": pg,
                 "pagecount": 9999 if items else pg,
                 "limit": len(items), "total": 99999}
