@@ -4,6 +4,7 @@
 import re
 import json
 import ssl
+import time
 from urllib import request, parse
 
 BASE = "https://jisuzhuiju.com"
@@ -156,14 +157,21 @@ class Spider(object):
         vod, frm, idx = parts
         api = ("%s/api/play-url?vodId=%s&playFrom=%s&index=%s"
                % (BASE, parse.quote(vod), parse.quote(frm), parse.quote(idx)))
-        txt = _get(api, ref="%s/vodplay/%s-%s-%s.html" % (BASE, vod, frm, idx))
-        try:
-            j = json.loads(txt)
-            if j.get("code") == 200 and j.get("url"):
-                return {"parse": 0, "url": j["url"],
-                        "header": {"User-Agent": UA, "Referer": BASE + "/"}}
-        except Exception:
-            pass
+        # 站方这个接口会随机吐空（同一请求连发三次可能只有一次给地址），
+        # 单次取空就判死会让用户看到“无法播放”，所以重试两轮再放弃
+        ref = "%s/vodplay/%s-%s-%s.html" % (BASE, vod, frm, idx)
+        for _try in range(3):
+            txt = _get(api, ref=ref)
+            try:
+                j = json.loads(txt)
+                if j.get("code") == 200 and j.get("url"):
+                    return {"parse": 0, "url": j["url"],
+                            "header": {"User-Agent": UA, "Referer": BASE + "/"}}
+            except Exception:
+                pass
+            if _try < 2:
+                # 站方是 429 限流（无 Retry-After），隔两秒再试让配额窗口翻页
+                time.sleep(2)
         return {"parse": 0, "url": "",
                 "header": {"User-Agent": UA, "Referer": BASE + "/"}}
 
