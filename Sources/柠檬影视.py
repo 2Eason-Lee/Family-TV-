@@ -50,6 +50,33 @@ def _get(url, ref=None, timeout=16):
     return ""
 
 
+# ---- ppqrrs 系列 CDN 的 443 端口会间歇返回 503，探一下不通就回退 http ----
+def _probe(u, timeout=10):
+    try:
+        req = request.Request(u, headers={"User-Agent": UA, "Range": "bytes=0-15"})
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        op = request.build_opener(request.ProxyHandler({}), request.HTTPSHandler(context=ctx))
+        r = op.open(req, timeout=timeout)
+        head = r.read(16)
+        return getattr(r, "status", 200) in (200, 206) and head.startswith(b"#EXT")
+    except Exception:
+        return False
+
+
+def _cdn_fix(u):
+    if u.startswith("https://") and ".ppqrrs.com" in u:
+        if not _probe(u):
+            alt = "http://" + u[len("https://"):]
+            if _probe(alt):
+                return alt
+    return u
+
+
+MAX_ITER = 10000
+
+
 def _clean(s):
     return re.sub(r"<[^>]+>", "", s or "").strip()
 
@@ -166,13 +193,13 @@ class Spider(object):
                 j, _ = _json.JSONDecoder().raw_decode(s)
                 u = j.get("url", "")
                 if u:
-                    return {"parse": 0, "url": u,
+                    return {"parse": 0, "url": _cdn_fix(u),
                             "header": {"User-Agent": UA, "Referer": BASE}}
             except Exception:
                 pass
         m = re.search(r'(https?://[^"\'<> ]+\.m3u8)', html)
         if m:
-            return {"parse": 0, "url": m.group(1),
+            return {"parse": 0, "url": _cdn_fix(m.group(1)),
                     "header": {"User-Agent": UA, "Referer": BASE}}
         return {"parse": 0, "url": "", "header": {"User-Agent": UA, "Referer": BASE}}
 
