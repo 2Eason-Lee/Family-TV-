@@ -7,7 +7,11 @@ import json
 import re
 import zlib
 
-from base.spider import Spider as BaseSpider
+try:
+    from base.spider import Spider as BaseSpider
+except Exception:
+    class BaseSpider(object):
+        pass
 
 TIMEOUT_MS = 8000
 PAGE_SIZE = 24

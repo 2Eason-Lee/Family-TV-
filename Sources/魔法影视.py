@@ -8,7 +8,11 @@ import time
 import urllib.parse
 from urllib.parse import quote, urlsplit
 
-from base.spider import Spider as BaseSpider
+try:
+    from base.spider import Spider as BaseSpider
+except Exception:
+    class BaseSpider(object):
+        pass
 
 TIMEOUT_MS = 0X1F40
 PAGE_SIZE = 20
@@ -464,7 +468,17 @@ class Spider(BaseSpider):
         try:
             responses = [self._detail(video_id) for video_id in ids]
         except Exception as e:
-            return {"list": [], "msg": str(e)}
+            last_msg = str(e)
+            responses = []
+            for _ in range(2):
+                time.sleep(2)
+                try:
+                    responses = [self._detail(video_id) for video_id in ids]
+                    break
+                except Exception as e2:
+                    last_msg = str(e2)
+            if not responses:
+                return {"list": [], "msg": last_msg}
         merged = []
         for response in responses:
             merged.extend(response.get("list", []))
