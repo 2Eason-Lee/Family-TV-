@@ -19,15 +19,6 @@
       "filterable": 0
     },
     {
-      "key": "极速追剧",
-      "name": "极速追剧",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E6%9E%81%E9%80%9F%E8%BF%BD%E5%89%A7.py",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0
-    },
-    {
       "key": "柠檬影视",
       "name": "柠檬影视",
       "type": 3,
@@ -50,15 +41,6 @@
       "name": "独播库",
       "type": 3,
       "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E7%8B%AC%E6%92%AD%E5%BA%93.py",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0
-    },
-    {
-      "key": "人人视频",
-      "name": "人人视频",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E4%BA%BA%E4%BA%BA%E8%A7%86%E9%A2%91.py",
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 0
@@ -91,12 +73,30 @@
       "filterable": 0
     },
     {
-      "key": "七五网",
-      "name": "七五网",
+      "key": "魔法影视",
+      "name": "魔法影视",
       "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E4%B8%83%E4%BA%94%E7%BD%91.py",
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E9%AD%94%E6%B3%95%E5%BD%B1%E8%A7%86.py",
       "searchable": 0,
       "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "北斗影院",
+      "name": "北斗影院",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E5%8C%97%E6%96%97%E5%BD%B1%E9%99%A2.py",
+      "searchable": 0,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "毒舌影视",
+      "name": "毒舌影视",
+      "type": 3,
+      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E6%AF%92%E8%88%8C%E5%BD%B1%E8%A7%86.py",
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 0
     }
   ]
