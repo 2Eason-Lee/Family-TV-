@@ -100,6 +100,41 @@ def _decode_player(pg):
     return u
 
 
+_WSY_NODES = ("v12", "v11", "v9")
+
+
+def _probe_m3u8(u, timeout=6):
+    try:
+        req = request.Request(u, headers={"User-Agent": UA, "Range": "bytes=0-15"})
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        op = request.build_opener(request.ProxyHandler({}), request.HTTPSHandler(context=ctx))
+        r = op.open(req, timeout=timeout)
+        return getattr(r, "status", 200) in (200, 206) and r.read(16).startswith(b"#EXT")
+    except Exception:
+        return False
+
+
+def _hls_fix(u, timeout=6):
+    """wsyzym3u8 各节点 503 交替出现，探不通就换同路径的其它节点"""
+    u = str(u or "")
+    if not u.startswith("https://"):
+        return u
+    host = parse.urlsplit(u).netloc
+    m = re.match(r"^(v\d+)\.(wsyzym3u8\.com)$", host)
+    if not m:
+        return u
+    if _probe_m3u8(u, timeout):
+        return u
+    rest = u.split("://", 1)[1].split("/", 1)[1]
+    for c in _WSY_NODES:
+        cand = "https://%s.%s/%s" % (c, m.group(2), rest)
+        if _probe_m3u8(cand, 4):
+            return cand
+    return u
+
+
 class Spider(object):
     def init(self, extend=""):
         pass
@@ -267,6 +302,6 @@ class Spider(object):
         url = "%s/vodplay/%s-%s-%s.html" % (BASE, vid, sid, n)
         pg = _req(url, ref="%s/voddetail/%s.html" % (BASE, vid))
         real = _decode_player(pg)
-        return {"parse": 0, "url": real, "header": hdr}
+        return {"parse": 0, "url": _hls_fix(real), "header": hdr}
 
     playContent = playerContent
