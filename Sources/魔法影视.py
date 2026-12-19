@@ -503,7 +503,27 @@ class Spider(BaseSpider):
             return b""
         return self._decode_body(resp)[:65536]
 
+    def _cdn_failover(self, url):
+        """wsyzym3u8 各节点 503 交替，探不通就换同路径的其它节点"""
+        try:
+            u = str(url or "")
+            host = urlsplit(u).netloc
+            m = re.match(r"^(v\d+)\.(wsyzym3u8\.com)$", host)
+            if not m or not u.startswith("https://"):
+                return url
+            if self._probe_head(u):
+                return url
+            rest = u.split("://", 1)[1].split("/", 1)[1] if "/" in u.split("://", 1)[1] else ""
+            for c in ("v12", "v11", "v9", "v15", "v14"):
+                cand = "https://%s.%s/%s" % (c, m.group(2), rest)
+                if self._probe_head(cand):
+                    return cand
+        except Exception:
+            pass
+        return url
+
     def _play_result(self, url, headers, proven_mp4=False):
+        url = self._cdn_failover(url)
         path = urlsplit(str(url or "")).path.lower()
         result = {"parse": 0, "url": url, "header": headers}
         if not proven_mp4 and not path.endswith((".m3u8", ".mp4", ".flv", ".ts", ".mkv", ".avi", ".mov", ".m4v", ".mpd")):
