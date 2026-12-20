@@ -37,15 +37,6 @@
       "filterable": 0
     },
     {
-      "key": "独播库",
-      "name": "独播库",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E7%8B%AC%E6%92%AD%E5%BA%93.py",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 0
-    },
-    {
       "key": "剧迷影视",
       "name": "剧迷影视",
       "type": 3,
