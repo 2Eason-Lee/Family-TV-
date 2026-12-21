@@ -4,6 +4,7 @@
 #      详情 /voddetail2/{id}.html；播放 /eps/{id}-{后缀}.html → iframe /_watch/{wid} → m3u8
 import re
 import ssl
+import time
 from urllib import request, parse
 
 BASE = "https://gimytw.cc"
@@ -219,6 +220,10 @@ class Spider(object):
     def detailContent(self, array):
         vid = str(array[0] if isinstance(array, list) else array)
         html = _get("%s/voddetail2/%s.html" % (BASE, vid), ref=BASE + "/")
+        if not html or "/eps/" not in html:
+            # 偶发抓空/半截页面，局部重抓一次再判空
+            time.sleep(1)
+            html = _get("%s/voddetail2/%s.html" % (BASE, vid), ref=BASE + "/")
         if not html:
             return {"list": []}
         name = ""
