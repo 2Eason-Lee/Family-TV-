@@ -504,7 +504,8 @@ class Spider(BaseSpider):
         return self._decode_body(resp)[:65536]
 
     def _cdn_failover(self, url):
-        """wsyzym3u8 各节点 503 交替，探不通就换同路径的其它节点"""
+        """wsyzym3u8 各节点 503 交替（upstream connect error，多在 4s 后返回），
+        探不通就换同路径的其它节点；记下上次可用的节点优先复用，减少探测次数"""
         try:
             u = str(url or "")
             host = urlsplit(u).netloc
@@ -512,11 +513,21 @@ class Spider(BaseSpider):
             if not m or not u.startswith("https://"):
                 return url
             if self._probe_head(u):
+                self._wsy_ok = m.group(1)
                 return url
             rest = u.split("://", 1)[1].split("/", 1)[1] if "/" in u.split("://", 1)[1] else ""
-            for c in ("v12", "v11", "v9", "v15", "v14"):
+            cur = m.group(1)
+            cands = []
+            last = getattr(self, "_wsy_ok", "")
+            if last and last != cur:
+                cands.append(last)
+            for c in ("v9", "v8", "v10", "v11", "v12", "v15", "v14", "v6", "v5", "v1", "v13"):
+                if c != cur and c not in cands:
+                    cands.append(c)
+            for c in cands[:5]:
                 cand = "https://%s.%s/%s" % (c, m.group(2), rest)
                 if self._probe_head(cand):
+                    self._wsy_ok = c
                     return cand
         except Exception:
             pass
