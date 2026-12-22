@@ -1,0 +1,105 @@
+name: Watch cat-bundle upstream
+
+on:
+  schedule:
+    # 每周一 01:00 UTC = 北京时间周一 09:00
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: watch-cat-bundle
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check upstream md5
+        id: check
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, re, urllib.request
+
+          FILES = ["index.js.md5", "index.config.js.md5"]
+          BASE = "https://raw.githubusercontent.com/aaaaa2780009/cat-bundle/main/cat/"
+          NOW = datetime.datetime.now(datetime.timezone.utc)
+          stamp = NOW.isoformat(timespec="seconds")
+
+          state_path = pathlib.Path("watch/state.json")
+          state_path.parent.mkdir(parents=True, exist_ok=True)
+          state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+          changes = []
+
+          for name in FILES:
+              val = None
+              url = BASE + name + "?t=" + str(int(NOW.timestamp()))
+              try:
+                  req = urllib.request.Request(url, headers={
+                      "User-Agent": "Mozilla/5.0",
+                      "Cache-Control": "no-cache",
+                  })
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      raw = r.read().decode("utf-8", "ignore").strip().split()[0].lower()
+                  if re.fullmatch(r"[0-9a-f]{32}", raw):
+                      val = raw
+              except Exception as e:
+                  print(f"fetch failed {name}: {e}")
+
+              if not val:
+                  continue
+              old = (state.get(name) or {}).get("md5")
+              if old and old != val:
+                  changes.append({"file": name, "old": old, "new": val})
+              state[name] = {"md5": val}
+
+          state["last_checked"] = stamp
+          state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          last_changes = pathlib.Path("watch/last_changes.json")
+          last_changes.write_text(json.dumps(changes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          if changes:
+              lines = [
+                  "GitHub Actions 每周检查发现上游 `aaaaa2780009/cat-bundle` 的 `cat/` 校验文件有变化：",
+                  "",
+              ]
+              for c in changes:
+                  lines.append(f"- `{c['file']}`: `{c['old']}` → `{c['new']}`")
+              lines += [
+                  "",
+                  f"- 检查时间：{stamp}",
+                  "- 上游地址：https://github.com/aaaaa2780009/cat-bundle/tree/main/cat",
+                  "",
+                  "请确认新版 `cat/index.js` 是否仍兼容当前订阅；如需同步，先做搜索/播放冒烟测试，不要直接覆盖已验证版本。",
+              ]
+              pathlib.Path("/tmp/issue.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          print("changes:", changes)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("changed=" + ("true" if changes else "false") + "\n")
+          PY
+
+      - name: Commit state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add watch/
+          git commit -m "chore(watch): weekly check $(date -u +%F)" || true
+          git push
+
+      - name: Open issue on upstream change
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "上游 cat-bundle 有更新，请检查订阅兼容性" \
+            --body-file /tmp/issue.md
