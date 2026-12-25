@@ -65,9 +65,12 @@ def _probe(u, timeout=10):
         return False
 
 
+_HTTP_PREFER_HOSTS = (".ppqrrs.com", ".gghhij.com")
+
+
 def _cdn_fix(u):
-    # ppqrrs 系列 443 端口长期 503、80 端口正常，优先给 http，探不通再退回原址
-    if u.startswith("https://") and ".ppqrrs.com" in u:
+    # ppqrrs / gghhij 系列 443 端口长期 503、80 端口正常，优先给 http，探不通再退回原址
+    if u.startswith("https://") and any(h in u for h in _HTTP_PREFER_HOSTS):
         alt = "http://" + u[len("https://"):]
         if _probe(alt):
             return alt
