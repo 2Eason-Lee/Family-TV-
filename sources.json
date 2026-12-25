@@ -64,24 +64,6 @@
       "filterable": 0
     },
     {
-      "key": "魔法影视",
-      "name": "魔法影视",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E9%AD%94%E6%B3%95%E5%BD%B1%E8%A7%86.py",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0
-    },
-    {
-      "key": "北斗影院",
-      "name": "北斗影院",
-      "type": 3,
-      "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E5%8C%97%E6%96%97%E5%BD%B1%E9%99%A2.py",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0
-    },
-    {
       "key": "毒舌影视",
       "name": "毒舌影视",
       "type": 3,
