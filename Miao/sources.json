@@ -1,0 +1,278 @@
+{
+ "name": "喵TV/猫窝（27源·jsdelivr版）",
+ "version": 13,
+ "parses": [],
+ "lives": [],
+ "sites": [
+  {
+   "key": "juzhi4k",
+   "name": "橘汁4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/juzhi4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "yezi4k",
+   "name": "椰椰4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/yezi4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "hetun4k",
+   "name": "河豚4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/hetun4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "xiaolu4k",
+   "name": "小鹿4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/xiaolu4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "piandi4k",
+   "name": "片帝4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/piandi4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "kanju4k",
+   "name": "看剧4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/kanju4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "jumi4k",
+   "name": "剧迷4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/jumi4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "shixiongmiaobo",
+   "name": "师兄秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/shixiongmiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "taiqimiaobo",
+   "name": "太奇秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/taiqimiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "fenzhumiaobo",
+   "name": "粉猪秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/fenzhumiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "zhuijumiaobo",
+   "name": "追剧秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/zhuijumiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "youzimiaobo",
+   "name": "柚子秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/youzimiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "huangrenmiaobo",
+   "name": "黄人秒播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/huangrenmiaobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "yueyue",
+   "name": "悦悦",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/yueyue.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "bobo",
+   "name": "波波",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/bobo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "fengye",
+   "name": "枫叶",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/fengye.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "duboku",
+   "name": "独播库",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/duboku.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "jinpai",
+   "name": "金牌",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/jinpai.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "anich",
+   "name": "AniCh",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/anich.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "juxiafan",
+   "name": "剧下饭",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/juxiafan.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "jianpian",
+   "name": "荐片",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/jianpian.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "minuo4k",
+   "name": "米诺4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/minuo4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "gulu4k",
+   "name": "咕噜4K",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/gulu4k.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "bili",
+   "name": "哔哩",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/bili.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "rebo",
+   "name": "热播",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/rebo.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "guazi",
+   "name": "瓜子",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/guazi.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  },
+  {
+   "key": "dianying",
+   "name": "电影",
+   "type": 5,
+   "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Miao/dianying.py",
+   "searchable": 1,
+   "quickSearch": 1,
+   "filterable": 1,
+   "ext": "{}"
+  }
+ ]
+}
