@@ -138,18 +138,23 @@ class Spider(object):
         # 因为换网络/换 CDN 后它可能又活过来），这样壳子默认选中的就是活线路
         order = sorted(sids.keys(), key=lambda x: int(x))
         if len(order) > 1:
-            alive, dead = [], []
-            for sid in order:
+            # 并发探活，避免线路多时"一条条等超时"把详情拖过壳子的请求超时
+            def _probe_line(sid):
                 eps = sorted(sids[sid], key=lambda x: x[0])
-                ok = False
                 try:
-                    pg = _get(BASE + eps[0][2], ref=BASE)
+                    pg = _get(BASE + eps[0][2], ref=BASE, timeout=8)
                     m3 = re.search(r'(https?://[^\"\'<> ]+\.m3u8[^\"\'<> ]*)', pg)
-                    ok = _alive(m3.group(1)) if m3 else False
+                    return sid, (_alive(m3.group(1), timeout=4) if m3 else False)
                 except Exception:
-                    ok = False
-                (alive if ok else dead).append(sid)
-            order = alive + dead
+                    return sid, False
+            try:
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(max_workers=4) as ex:
+                    res = dict(ex.map(_probe_line, order))
+                order = ([x for x in order if res.get(x)]
+                         + [x for x in order if not res.get(x)])
+            except Exception:
+                pass
 
         froms, urls = [], []
         for sid in order:
