@@ -144,6 +144,7 @@ except Exception:
 
 # ============ 常量 ============
 HOST_DEFAULT = "https://vip1.hzhcbkj.cn"
+_BOOT = {}   # 域名引导结果进程内缓存（避免每次冷启动多条 6s 超时）
 CFG_URLS = ["https://1848463092.cdn.123clouddisk.com/1848463092/cct/az.txt",
             "https://1848463092.v.123yx.com/1848463092/cct/az.txt"]
 HOST_FALLBACKS = ["https://vip1.hzhcbkj.cn", "http://vip1.hzhcbkj.cn",
@@ -231,17 +232,33 @@ class Gateway(object):
         if self.booted:
             return
         self.booted = True
-        for u in CFG_URLS:
-            try:
-                r = self.s.get(u, timeout=6, verify=False, headers={"User-Agent": UA})
-                if r.status_code == 200 and r.text.strip():
-                    cfg = json.loads(r.text.strip())
-                    d = str(cfg.get("domain") or '').rstrip('/')
-                    if d.startswith("http"):
-                        self.host = d
+        d = _BOOT.get('host')
+        if d:
+            self.host = d
+            return
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+
+            def _get(u):
+                try:
+                    r = self.s.get(u, timeout=2, verify=False, headers={"User-Agent": UA})
+                    if r.status_code == 200 and r.text.strip():
+                        c = json.loads(r.text.strip())
+                        h = str(c.get("domain") or '').rstrip('/')
+                        if h.startswith("http"):
+                            return h
+                except Exception:
+                    pass
+                return ''
+
+            with ThreadPoolExecutor(max_workers=len(CFG_URLS)) as ex:
+                for h in ex.map(_get, CFG_URLS):
+                    if h:
+                        self.host = h
+                        _BOOT['host'] = h
                         return
-            except Exception:
-                pass
+        except Exception:
+            pass
 
     def call(self, path, params, timeout=12):
         self.bootstrap()
@@ -250,14 +267,19 @@ class Gateway(object):
         query = '&'.join('%s=%s' % (urllib.parse.quote(k, safe=''), _qp(v))
                          for k, v in params.items())
         hosts = [self.host] + [h for h in HOST_FALLBACKS if h != self.host]
+        deadline = time.time() + max(3.0, float(timeout or 12))
         for base in hosts:
+            remain = deadline - time.time()
+            if remain <= 0.5:
+                break
             url = base + path + ('?' + query if query else '')
             hdrs = {"publicParams": _public_params(ts, _token(16)),
                     "Content-Type": "application/x-protobuf",
                     "Accept": "application/x-protobuf",
                     "User-Agent": UA}
             try:
-                r = self.s.post(url, data=body, headers=hdrs, timeout=timeout, verify=False)
+                r = self.s.post(url, data=body, headers=hdrs,
+                                timeout=min(float(timeout or 12), remain), verify=False)
                 if r.status_code == 200 and r.content:
                     self.host = base
                     return r.content
@@ -288,6 +310,15 @@ class Gateway(object):
         if kind == 'list':
             return {"items": [parse_pb(seg) for seg in (fields.get(1) or [])]}
         return {"fields": fields}
+
+
+_PAGE_HOSTS = ('v.qq.com', 'tv.sohu.com', 'm.tv.sohu.com', 'www.iqiyi.com',
+               'v.youku.com', 'www.mgtv.com', 'film.sohu.com', 'm.iqiyi.com')
+
+
+def _is_page(url):
+    h = url.split('//')[-1].split('/')[0].lower()
+    return any(p in h for p in _PAGE_HOSTS)
 
 
 def _strip(t):
@@ -399,8 +430,11 @@ class Spider(BaseSpider):
         pg = int(pg or 1)
         if not key:
             return {"list": []}
-        r = self.gw.api("/api/proto/v5/drama/search",
-                        {"page": str(pg), "pagesize": "20", "searchKeys": key})
+        params = {"page": str(pg), "pagesize": "20", "searchKeys": key}
+        r = self.gw.api("/api/proto/v5/drama/search", params)
+        if r.get("error"):
+            time.sleep(0.3)
+            r = self.gw.api("/api/proto/v5/drama/search", params, timeout=15)
         if r.get("error"):
             return {"list": []}
         return {"list": [x for x in (_video(f) for f in r.get("items", [])) if x]}
@@ -445,16 +479,21 @@ class Spider(BaseSpider):
             def _probe(src):
                 eps = groups[src]["eps"]
                 try:
-                    u = self._usable(src, eps[0][2], timeout=4)
+                    u = self._usable(src, eps[0][2], timeout=2.5)
                 except Exception:
                     u = ''
                 return src, (u or '')
 
+            # 直连真地址的线优先、需要解密服务的"自建/加密ID"线靠后
+            def _is_direct(s):
+                p = groups[s]["eps"][0][2] or ''
+                return 0 if p.startswith('http') else 1
+            order = sorted(order, key=lambda s: (_is_direct(s), order.index(s)))
+            cand = order         # 全线路并发探活（总时限已收敛，11 条约 4s）
             with ThreadPoolExecutor(max_workers=8) as ex:
-                res = dict(ex.map(_probe, order))
-            alive = [s for s in order if res.get(s) and '****' not in res.get(s)]
-            rest = [s for s in order if s not in alive]
-            order = alive + rest
+                res = dict(ex.map(_probe, cand))
+            alive = [s for s in cand if res.get(s) and '****' not in res.get(s)]
+            order = alive + [s for s in order if s not in alive]
         except Exception:
             pass
         play_from, play_url = [], []
@@ -482,16 +521,39 @@ class Spider(BaseSpider):
                 "vod_play_url": "$$$".join(play_url)}
         return {"list": [item]}
 
+    _OK_CACHE = {}
+
+    def _ok(self, url, timeout=3.0):
+        """真拉一次，确认能出 #EXTM3U（或 mp4 头），避免"地址拿得到但播不了"的线排前面"""
+        c = self._OK_CACHE.get(url)
+        if c is not None:
+            return c
+        res = False
+        try:
+            sess = getattr(getattr(self, 'gw', None), 's', None) or requests
+            r = sess.get(url, headers={"User-Agent": UA, "Range": "bytes=0-1023"},
+                         timeout=timeout, verify=False)
+            if r.status_code in (200, 206):
+                body = (r.content or b'')[:600]
+                res = (b'#EXTM3U' in body) or (b'ftyp' in body) or (b'#EXTINF' in body)
+        except Exception:
+            res = False
+        self._OK_CACHE[url] = res
+        return res
+
     def _usable(self, source, path, timeout=12):
         r = self.gw.api("/api/proto/v5/videoUsableUrl",
                         {"vodPlayFrom": source, "playUrl": _q(path)},
                         kind='detail', timeout=timeout)
         if r.get("error"):
             return ''
-        url = s_of(one(r.get("fields") or {}, 1))
-        if url.startswith('http') and not _is_img(url):
-            return url
-        return ''
+        url = s_of(one(r.get("fields") or {}, 1)).strip()
+        if not url.startswith('http') or _is_img(url) or _is_page(url):
+            return ''
+        u = url.lower().split('?')[0]
+        if u.endswith('.html') or u.endswith('.htm'):
+            return ''
+        return url if self._ok(url) else ''
 
     def playerContent(self, flag, pid, vipFlags=None):
         header = {"User-Agent": UA}
