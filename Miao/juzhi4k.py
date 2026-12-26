@@ -445,15 +445,14 @@ class Spider(BaseSpider):
             def _probe(src):
                 eps = groups[src]["eps"]
                 try:
-                    u = self._usable(src, eps[0][2], timeout=8)
+                    u = self._usable(src, eps[0][2], timeout=4)
                 except Exception:
                     u = ''
                 return src, (u or '')
 
-            cand = order[:6]          # 只探前 6 条，够排出活线又不拖慢详情
-            with ThreadPoolExecutor(max_workers=6) as ex:
-                res = dict(ex.map(_probe, cand))
-            alive = [s for s in cand if res.get(s) and '****' not in res.get(s)]
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                res = dict(ex.map(_probe, order))
+            alive = [s for s in order if res.get(s) and '****' not in res.get(s)]
             rest = [s for s in order if s not in alive]
             order = alive + rest
         except Exception:
