@@ -158,6 +158,9 @@ JZ_RSA_N = ("a9f44938c0895002dc059ee05196c162a30dadafee1439c88678d29b63b9cbef"
 JZ_VAPP = "3070"
 JZ_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 # 只要影视：电视剧 / 电影 / 综艺（去掉动漫、短剧、直播、漫剧）
+# 已知稳定可播线路 token 优先（点击换线时也按此顺序展示）
+PREF = ["zijianm3u8", "PAN1", "bfzym3u8", "shvip", "vod_1080", "newxfyun", "tocyyds", "zy1080_01"]
+
 CATS = [("21", "电视剧"), ("20", "电影"), ("22", "综艺")]
 BAD_SOURCES = {"JD4K", "pylg", "tmdb", "bfzym3u8", "aichangsu"}
 PRIORITY = ["tocyyds", "newxfyun", "vod_1080", "qsvip", "zy1080_01", "PAN1", "qq", "youku"]
@@ -472,7 +475,7 @@ class Spider(BaseSpider):
             return {"list": []}
         gmap = {s: groups[s]["name"] for s in order}
         order = _sort_lines(order, gmap)
-        # 逐线路并发探活：能出真地址的排前面，屏蔽地址(****)/图链丢掉，死线放最后
+        # 逐线路并发探活：能出真地址的排前面，屏蔽地址(****)/图链/网页线丢掉，死线放最后
         try:
             from concurrent.futures import ThreadPoolExecutor
 
@@ -484,15 +487,15 @@ class Spider(BaseSpider):
                     u = ''
                 return src, (u or '')
 
-            # 直连真地址的线优先、需要解密服务的"自建/加密ID"线靠后
-            def _is_direct(s):
+            def _rank(s):
+                if s in PREF:
+                    return (0, PREF.index(s), order.index(s))
                 p = groups[s]["eps"][0][2] or ''
-                return 0 if p.startswith('http') else 1
-            order = sorted(order, key=lambda s: (_is_direct(s), order.index(s)))
-            cand = order         # 全线路并发探活（总时限已收敛，11 条约 4s）
+                return (1, 0 if p.startswith('http') else 1, order.index(s))
+            order = sorted(order, key=_rank)
             with ThreadPoolExecutor(max_workers=8) as ex:
-                res = dict(ex.map(_probe, cand))
-            alive = [s for s in cand if res.get(s) and '****' not in res.get(s)]
+                res = dict(ex.map(_probe, order))
+            alive = [s for s in order if res.get(s) and '****' not in res.get(s)]
             order = alive + [s for s in order if s not in alive]
         except Exception:
             pass
@@ -549,6 +552,8 @@ class Spider(BaseSpider):
             return ''
         url = s_of(one(r.get("fields") or {}, 1)).strip()
         if not url.startswith('http') or _is_img(url) or _is_page(url):
+            return ''
+        if '/Tencent/' in url or '/Youku/' in url or '/qq/' in url.lower():
             return ''
         u = url.lower().split('?')[0]
         if u.endswith('.html') or u.endswith('.htm'):
