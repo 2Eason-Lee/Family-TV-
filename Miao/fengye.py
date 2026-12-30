@@ -7,7 +7,7 @@ except Exception:
     class BaseSpider(object): pass
 NAME="枫叶"
 HOSTS=["https://www.maihaolian.com","http://www.maihaolian.com","https://maihaolian.com","http://maihaolian.com"]
-UA="Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"
+UA="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 PLAYER={"JD4K":"https://fgsrg.hzqingshan.com/player/","JD2K":"https://fgsrg.hzqingshan.com/player/","co":"https://zzrs.mfdyvip.com/player/","BBA":"https://zzrs.mfdyvip.com/player/","YYNB":"https://zzrs.mfdyvip.com/player/","youku":"https://zzrs.mfdyvip.com/player/","qq":"https://zzrs.mfdyvip.com/player/","bilibili":"https://zzrs.mfdyvip.com/player/","qiyi":"https://zzrs.mfdyvip.com/player/"}
 ALLOWED={"1","2","3","4","5","6"}
 def _s(v): return "" if v is None else str(v)

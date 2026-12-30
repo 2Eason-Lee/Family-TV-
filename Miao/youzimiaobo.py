@@ -106,11 +106,19 @@ class Spider(BaseSpider):
         return self._cfg
 
     def _crypto_post(self, action, raw):
-        r = self._sess.post(DX_CRYPTO, params={"action": action},
-                            json={"key": DX_KEY, "raw": raw}, timeout=18)
-        if r.status_code < 200 or r.status_code >= 300:
-            raise Exception("crypto %s http %s" % (action, r.status_code))
-        return r.json()
+        # 中转 103.36.222.35 会间歇 503/timeout，重试 3 次再判失败
+        last = None
+        for _i in range(3):
+            try:
+                r = self._sess.post(DX_CRYPTO, params={"action": action},
+                                    json={"key": DX_KEY, "raw": raw}, timeout=18)
+                if 200 <= r.status_code < 300:
+                    return r.json()
+                last = Exception("crypto %s http %s" % (action, r.status_code))
+            except Exception as _e:
+                last = _e
+            time.sleep(0.8 + _i * 0.6)
+        raise last or Exception("crypto %s failed" % action)
 
     def _post_logs(self, body):
         cfg = self._init_cfg()
