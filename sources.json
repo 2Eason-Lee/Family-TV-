@@ -75,7 +75,7 @@
   {
    "key": "网飞猫",
    "name": "网飞猫",
-   "type": 5,
+   "type": 3,
    "api": "https://cdn.jsdelivr.net/gh/2Eason-Lee/Family-TV-@main/Sources/%E7%BD%91%E9%A3%9E%E7%8C%AB.py"
   }
  ]
