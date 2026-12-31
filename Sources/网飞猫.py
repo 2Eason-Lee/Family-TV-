@@ -17,8 +17,13 @@ except Exception:
 NAME = "网飞猫"
 HOSTS = [
     "https://www.ncat21.com",
+    "https://www.ncat1.app",
     "https://ncat21.com",
+    "https://ncat1.app",
 ]
+# 站方首页自述的“永久网址”：域名全换时从这里反查当前可用域
+BOOT = "https://www.ncat1.app/"
+_CUR = {"host": "https://www.ncat21.com"}
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 CATS = [("1", "电影"), ("2", "连续剧"), ("3", "动漫"), ("4", "综艺纪录"), ("6", "短剧")]
@@ -44,7 +49,7 @@ def _pic(v):
         return v
     if v.startswith("//"):
         return "https:" + v
-    return "https://www.ncat21.com" + (v if v.startswith("/") else "/" + v)
+    return _CUR["host"] + (v if v.startswith("/") else "/" + v)
 
 
 class Spider(BaseSpider):
@@ -71,16 +76,48 @@ class Spider(BaseSpider):
     def manualVideoCheck(self):
         return False
 
+    def _alive(self, h):
+        try:
+            r = self.s.get(h.rstrip("/") + "/channel/1.html", headers={"User-Agent": UA},
+                           timeout=8, allow_redirects=True)
+            return r.status_code == 200 and "detail/" in r.text
+        except Exception:
+            return False
+
+    def _discover(self):
+        """从站方“永久网址”页反查当前可用前端域（换域名自愈）"""
+        try:
+            r = self.s.get(BOOT, headers={"User-Agent": UA}, timeout=10, allow_redirects=True)
+            if r.status_code != 200:
+                return ""
+            h = r.text
+        except Exception:
+            return ""
+        cands = []
+        for m in re.finditer(r'href=["\'](https?://[^"\'/]+)["\']', h):
+            u = m.group(1).rstrip("/")
+            dom = u.split("//")[-1].lower()
+            if "dl." in dom or "vf." in dom:
+                continue
+            if any(k in dom for k in ("ncat", "kekys", "kekedy")) and u not in cands:
+                cands.append(u)
+        for c in cands:
+            if self._alive(c):
+                return c
+        return ""
+
     def init(self, extend=""):
         for h in HOSTS:
-            try:
-                r = self.s.get(h + "/channel/1.html", headers={"User-Agent": UA}, timeout=8,
-                               allow_redirects=True)
-                if r.status_code == 200 and "detail/" in r.text:
-                    self.host = h.rstrip("/")
-                    break
-            except Exception:
-                continue
+            if self._alive(h):
+                self.host = h.rstrip("/")
+                break
+        else:
+            d = self._discover()
+            if d:
+                self.host = d
+                if d not in HOSTS:
+                    HOSTS.append(d)
+        _CUR["host"] = self.host
         return {}
 
     def _get(self, url, ref=None, timeout=12):
