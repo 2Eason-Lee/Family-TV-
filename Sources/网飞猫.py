@@ -35,6 +35,7 @@ _M3U8_RE = re.compile(r'https?://[^\s"\'<>]+\.(?:m3u8|mp4)[^\s"\'<>]*')
 _CARD_RE = re.compile(r'<a href="/detail/(\d+)\.html" class="(?:v-item|search-result-item)[^"]*"(.*?)</a>', re.S)
 _TITLE_RE = re.compile(r'<div class="v-item-title"(?![^>]*display:\s*none)[^>]*>([^<]+)</div>')
 _DETAIL_CACHE = {}
+_PLAY_CACHE = {}  # ep_id -> (ts, m3u8_url)，播放地址短缓存，避免切线路重复请求
 
 
 def _s(v):
@@ -239,45 +240,15 @@ class Spider(BaseSpider):
             urls.append("#".join(items))
         if not froms:
             return {"list": []}
-        # 活线前置：并发探活每条线的第一集，能出地址的排前面；死线保留在末尾（线路齐全）
-        try:
-            if len(froms) > 1:
-                from concurrent.futures import ThreadPoolExecutor
-
-                def _probe(pair):
-                    f, u = pair
-                    ep = u.split("#")[0].split("$")[-1]
-                    try:
-                        url = self._play_url(ep)
-                    except Exception:
-                        url = ""
-                    if not url:
-                        return f, 2, ""
-                    # 有地址再真拉一次，确认能出 m3u8（失败放中间，死线最后）
-                    try:
-                        r = self.s.get(url, headers={"User-Agent": UA, "Referer": self.host + "/"},
-                                       timeout=4, stream=True)
-                        head = r.raw.read(200, decode_content=True) if r.status_code in (200, 206) else b""
-                        try:
-                            r.close()
-                        except Exception:
-                            pass
-                        if r.status_code in (200, 206) and (b"EXTM3U" in head or b"ftyp" in head):
-                            return f, 0, url
-                        return f, 1, url
-                    except Exception:
-                        return f, 1, url
-
-                pairs = list(zip(froms, urls))
-                with ThreadPoolExecutor(max_workers=12) as ex:
-                    res = list(ex.map(_probe, pairs[:10]))
-                rank = {f: (i, u) for f, i, u in res}
-                pairs.sort(key=lambda p: rank.get(p[0], (1, ""))[0])
-                froms = [p[0] for p in pairs]
-                urls = [p[1] for p in pairs]
-        except Exception:
-            pass
-        _DETAIL_CACHE[vid] = (time.time(), list(zip(froms, urls)))
+        # 详情页不再逐条探活（旧逻辑前 10 线各发“播放页+CDN 拉流”两个请求，
+        # 并发也要等最慢线路，详情耗时 6~17s）。全部线路/集数按站点顺序原样返回，
+        # 保证线路齐全；能否播放推迟到 playerContent 点播放时按需取址、跨线兜底。
+        now = time.time()
+        if len(_DETAIL_CACHE) > 200:
+            for _k, (_ts, _v) in list(_DETAIL_CACHE.items()):
+                if now - _ts > 7200:
+                    _DETAIL_CACHE.pop(_k, None)
+        _DETAIL_CACHE[vid] = (now, list(zip(froms, urls)))
         d = {"vod_id": vid, "vod_name": name, "vod_pic": pic, "vod_remarks": "",
              "vod_year": "", "vod_area": "", "vod_actor": "", "vod_director": "",
              "vod_content": desc, "vod_play_from": "$$$".join(froms),
@@ -303,20 +274,35 @@ class Spider(BaseSpider):
         return {"list": lst}
 
     def _play_url(self, ep_id):
-        m = re.match(r'^(\d+)-(\d+)-(\d+)$', _s(ep_id))
+        ep = _s(ep_id)
+        m = re.match(r'^(\d+)-(\d+)-(\d+)$', ep)
         if not m:
             return ""
+        hit = _PLAY_CACHE.get(ep)
+        if hit and time.time() - hit[0] < 180:
+            return hit[1]
         pg = "%s-%s-%s" % m.groups()
         h = self._get(self.host + "/play/%s.html" % pg,
                       ref=self.host + "/detail/%s.html" % m.group(1))
         mm = _M3U8_RE.search(h or "")
-        return mm.group(0) if mm else ""
+        url = mm.group(0) if mm else ""
+        if url:
+            _PLAY_CACHE[ep] = (time.time(), url)
+        return url
+
+    def _line_eps(self, u):
+        """从一条线路的 vod_play_url 串里按顺序取各集 ep_id（v-sid-eid）"""
+        eps = []
+        for it in (u or "").split("#"):
+            if "$" in it:
+                eps.append(it.split("$")[-1])
+        return eps
 
     def playerContent(self, flag, id, vipFlags=None):
         ep = _s(id).split("$")[0]
         url = self._play_url(ep)
         if not url:
-            # 兜底：本线无源时依次试其它线路（同片）
+            # 兜底：本集取址失败时，按“相同集序号”依次试其它线路，避免错放成第一集
             parts = ep.split("-")
             vid = parts[0] if len(parts) == 3 else ""
             cached = _DETAIL_CACHE.get(vid)
@@ -330,11 +316,20 @@ class Spider(BaseSpider):
                         pairs = list(zip(fs, us))
                 except Exception:
                     pairs = []
-            for f, u in list(pairs)[:10]:
-                e = u.split("#")[0].split("$")[-1]
-                if e == ep:
+            cur_idx = -1
+            for f, u in pairs:
+                eps = self._line_eps(u)
+                if ep in eps:
+                    cur_idx = eps.index(ep)
+                    break
+            for f, u in pairs:
+                eps = self._line_eps(u)
+                if ep in eps:
                     continue
-                url = self._play_url(e)
+                if not eps:
+                    continue
+                cand = eps[cur_idx] if 0 <= cur_idx < len(eps) else eps[0]
+                url = self._play_url(cand)
                 if url:
                     break
         if not url:
